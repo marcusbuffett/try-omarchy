@@ -38,8 +38,8 @@ make workstation
 ```
 
 On a new VM, finish the visible owner setup with the same username as your Mac
-account (`marcus` by default). The host command waits until SSH is ready, then
-runs `gh auth login`, clones the private repository, and executes
+account (`marcusbuffett` on this Mac). The host command waits until SSH is
+ready, then runs `gh auth login`, clones the private repository, and executes
 `~/workstation/bin/workstation`. Arguments are forwarded, for example:
 
 ```bash
