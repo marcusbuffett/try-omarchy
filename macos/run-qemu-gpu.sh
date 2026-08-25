@@ -624,6 +624,10 @@ IFS=' ' read -r host_key_type host_key_blob _ <<<"$host_key_output"
 [[ $host_key_type == ssh-ed25519 && $host_key_blob =~ ^[A-Za-z0-9+/=]+$ ]] || \
   fail "host SSH key is not Ed25519"
 host_public_key="$host_key_type $host_key_blob try-omarchy-host"
+host_public_key_base64=$(printf '%s' "$host_public_key" | base64 | tr -d '\r\n') || \
+  fail "cannot encode host SSH public key"
+[[ $host_public_key_base64 =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || \
+  fail "encoded host SSH public key is invalid"
 
 host_cpu_count=$(
   sysctl -n hw.logicalcpu 2>/dev/null ||
@@ -824,8 +828,7 @@ qemu_args=(
   -qmp "unix:$qmp_socket,server=on,wait=off"
   -kernel "$guest_dir/vmlinuz-linux"
   -initrd "$guest_dir/initramfs-linux.img"
-  -append "$kernel_command_line omarchy.qemu_virgl=1"
-  -fw_cfg "name=opt/try-omarchy/authorized_key,string=$host_public_key"
+  -append "$kernel_command_line omarchy.qemu_virgl=1 try_omarchy.authorized_key=$host_public_key_base64"
   -drive "if=none,id=omarchy-root,file=$working_disk,format=raw,media=disk,cache=writeback"
   -device 'virtio-blk-pci,drive=omarchy-root,serial=omarchy-root'
   -device "$gpu_device"

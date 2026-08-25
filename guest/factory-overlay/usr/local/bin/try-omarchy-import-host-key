@@ -3,22 +3,32 @@
 set -euo pipefail
 
 provisioning_dir=/var/lib/omarchy/provisioning
-fw_cfg_key=/sys/firmware/qemu_fw_cfg/by_name/opt/try-omarchy/authorized_key/raw
 authorized_keys="$provisioning_dir/authorized_keys"
 
 [[ -f $provisioning_dir/pending ]] || exit 0
 
-modprobe qemu_fw_cfg 2>/dev/null || true
-for _ in {1..50}; do
-  [[ -r $fw_cfg_key ]] && break
-  sleep 0.1
+read -r -a kernel_arguments </proc/cmdline
+host_key_base64=
+for argument in "${kernel_arguments[@]}"; do
+  case $argument in
+    try_omarchy.authorized_key=*)
+      [[ -z $host_key_base64 ]] || {
+        echo "try-omarchy-import-host-key: multiple SSH keys on kernel command line" >&2
+        exit 1
+      }
+      host_key_base64=${argument#try_omarchy.authorized_key=}
+      ;;
+  esac
 done
-[[ -r $fw_cfg_key ]] || {
-  echo "try-omarchy-import-host-key: QEMU did not provide an SSH key" >&2
+[[ $host_key_base64 =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || {
+  echo "try-omarchy-import-host-key: missing or malformed encoded SSH key" >&2
   exit 1
 }
 
-host_key=$(tr -d '\000\r\n' <"$fw_cfg_key")
+host_key=$(printf '%s' "$host_key_base64" | base64 -d) || {
+  echo "try-omarchy-import-host-key: could not decode SSH key" >&2
+  exit 1
+}
 [[ $host_key =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+\ try-omarchy-host$ ]] || {
   echo "try-omarchy-import-host-key: rejected malformed SSH key" >&2
   exit 1

@@ -28,7 +28,8 @@ Every launch begins at the start menu. Accessibility enables Mac Command-to-gues
 
 This fork exposes guest SSH only through `127.0.0.1:2222`. QEMU generates a
 dedicated private key under `~/Library/Application Support/Try Omarchy/SSH` and
-passes only its public key into Omarchy's upstream owner-provisioning flow.
+passes only its encoded public key through the VM kernel command line into
+Omarchy's upstream owner-provisioning flow.
 
 Build and launch the VM, wait for the owner account, authenticate GitHub, clone
 `marcusbuffett/workstation`, and run its stable setup entry point with:
@@ -37,19 +38,19 @@ Build and launch the VM, wait for the owner account, authenticate GitHub, clone
 make workstation
 ```
 
-On a new VM, finish the visible owner setup with the same username as your Mac
-account (`marcusbuffett` on this Mac). The host command waits until SSH is
-ready, then runs `gh auth login`, clones the private repository, and executes
-`~/workstation/bin/workstation`. Arguments are forwarded, for example:
+On a new VM, finish the visible owner setup with the username `marcus`. The host
+command waits until SSH is ready, then runs `gh auth login`, clones the private
+repository, and executes `~/workstation/bin/workstation`. Arguments are
+forwarded, for example:
 
 ```bash
 ./macos/setup-workstation.sh --profile day-one
 ```
 
-Set `TRY_OMARCHY_GUEST_USER` if the Omarchy username differs from the macOS
-username. Set `OMARCHY_QEMU_SSH_PORT` to change the localhost port. Existing
-upstream Try Omarchy disks need a confirmed factory reset because SSH packages
-and the injected owner key are part of this fork's factory guest.
+Set `TRY_OMARCHY_GUEST_USER` if the Omarchy username differs from `marcus`. Set
+`OMARCHY_QEMU_SSH_PORT` to change the localhost port. Existing upstream Try
+Omarchy disks need a confirmed factory reset because SSH packages and the
+injected owner key are part of this fork's factory guest.
 
 ## Requirements
 

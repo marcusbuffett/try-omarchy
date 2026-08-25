@@ -92,9 +92,16 @@ def main() -> None:
     check(host_key_importer.stat().st_mode & stat.S_IXUSR != 0, "host SSH key importer is executable")
     importer_text = read(host_key_importer)
     check(
-        "opt/try-omarchy/authorized_key/raw" in importer_text
+        "try_omarchy.authorized_key=" in importer_text
+        and "base64 -d" in importer_text
         and 'authorized_keys="$provisioning_dir/authorized_keys"' in importer_text,
         "host key importer feeds upstream owner provisioning",
+    )
+    launcher_text = read(REPO / "macos/run-qemu-gpu.sh")
+    check(
+        "try_omarchy.authorized_key=$host_public_key_base64" in launcher_text
+        and "-fw_cfg" not in launcher_text,
+        "launcher passes the encoded host key through the ARM kernel command line",
     )
     workstation_bootstrap = GUEST / "factory-overlay/usr/local/bin/try-omarchy-workstation"
     check(workstation_bootstrap.stat().st_mode & stat.S_IXUSR != 0, "workstation bootstrap is executable")

@@ -27,7 +27,7 @@ for command in nc open ssh; do
 done
 
 ssh_port=${OMARCHY_QEMU_SSH_PORT:-2222}
-guest_user=${TRY_OMARCHY_GUEST_USER:-${USER:-}}
+guest_user=${TRY_OMARCHY_GUEST_USER:-marcus}
 [[ $ssh_port =~ ^[0-9]+$ ]] && (( ssh_port >= 1024 && ssh_port <= 65535 )) || {
   fail "OMARCHY_QEMU_SSH_PORT must be between 1024 and 65535"
 }
