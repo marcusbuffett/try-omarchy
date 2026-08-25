@@ -265,25 +265,37 @@ enum QEMUGPUStorageSpaceEstimate {
 }
 
 struct QEMUGPULaunchRequest: Equatable {
+    let autoStart: Bool
     let storageOption: QEMUGPUStorageOption?
     let guestDirectoryPath: String?
 
     init(
+        autoStart: Bool = false,
         storageOption: QEMUGPUStorageOption?,
         guestDirectoryPath: String?
     ) {
+        self.autoStart = autoStart
         self.storageOption = storageOption
         self.guestDirectoryPath = guestDirectoryPath
     }
 
     init?(arguments: [String]) {
         var remaining = arguments[...]
+        var autoStart = false
         var storageOption: QEMUGPUStorageOption?
 
+        if remaining.first == "--auto-start" {
+            autoStart = true
+            remaining = remaining.dropFirst()
+        }
         if let first = remaining.first,
            let parsedOption = QEMUGPUStorageOption(rawValue: first) {
             storageOption = parsedOption
             remaining = remaining.dropFirst()
+        }
+
+        if autoStart, storageOption == .resetStorage || storageOption == .resetStorageOnly {
+            return nil
         }
 
         guard remaining.count <= 1 else { return nil }
@@ -295,6 +307,7 @@ struct QEMUGPULaunchRequest: Equatable {
                   !guestDirectoryPath.contains("\r") else { return nil }
         }
 
+        self.autoStart = autoStart
         self.storageOption = storageOption
         self.guestDirectoryPath = guestDirectoryPath
     }

@@ -24,6 +24,33 @@ Try Omarchy is not official or affiliated with Omarchy.
 
 Every launch begins at the start menu. Accessibility enables Mac Command-to-guest-Super shortcuts; microphone access is optional. The first launch takes longer while the app prepares Linux and starts Omarchy's account provisioning.
 
+## Workstation bootstrap over SSH
+
+This fork exposes guest SSH only through `127.0.0.1:2222`. QEMU generates a
+dedicated private key under `~/Library/Application Support/Try Omarchy/SSH` and
+passes only its public key into Omarchy's upstream owner-provisioning flow.
+
+Build and launch the VM, wait for the owner account, authenticate GitHub, clone
+`marcusbuffett/workstation`, and run its stable setup entry point with:
+
+```bash
+make workstation
+```
+
+On a new VM, finish the visible owner setup with the same username as your Mac
+account (`marcus` by default). The host command waits until SSH is ready, then
+runs `gh auth login`, clones the private repository, and executes
+`~/workstation/bin/workstation`. Arguments are forwarded, for example:
+
+```bash
+./macos/setup-workstation.sh --profile day-one
+```
+
+Set `TRY_OMARCHY_GUEST_USER` if the Omarchy username differs from the macOS
+username. Set `OMARCHY_QEMU_SSH_PORT` to change the localhost port. Existing
+upstream Try Omarchy disks need a confirmed factory reset because SSH packages
+and the injected owner key are part of this fork's factory guest.
+
 ## Requirements
 
 - Apple Silicon Mac (`arm64`)
@@ -41,7 +68,8 @@ Normal launches keep one persistent VM under `~/Library/Application Support/Try 
 - Python 3
 - A running Docker-compatible engine that supports privileged `linux/arm64`
   containers
-- `zstd`, `pkg-config`, GLib, Pixman, libslirp 4.9.2, and SDL2 2.32.10
+- `zstd`, `pkg-config`, GLib, Pixman, libslirp 4.9.3, SDL2 2.32.70,
+  and SDL3 3.4.14 (loaded by Homebrew's SDL2 compatibility layer)
 - Roughly 20 GB free for guest, runtime, caches, and assembled output
 
 Install the Homebrew dependencies with:

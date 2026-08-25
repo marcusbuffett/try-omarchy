@@ -7,6 +7,7 @@ import Foundation
 final class VMApplicationController: NSObject, NSApplicationDelegate {
     private let launcherURL: URL
     private let initialArguments: [String]
+    private let autoStart: Bool
     private let baseEnvironment: [String: String]
     private let supervisor: QEMUGPUProcessSupervisor
     private let preferenceStore: AudioRoutingPreferenceStore
@@ -23,6 +24,7 @@ final class VMApplicationController: NSObject, NSApplicationDelegate {
     init(
         launcherURL: URL,
         initialArguments: [String],
+        autoStart: Bool = false,
         baseEnvironment: [String: String] = ProcessInfo.processInfo.environment,
         supervisor: QEMUGPUProcessSupervisor = QEMUGPUProcessSupervisor(),
         preferenceStore: AudioRoutingPreferenceStore = AudioRoutingPreferenceStore(),
@@ -30,6 +32,7 @@ final class VMApplicationController: NSObject, NSApplicationDelegate {
     ) {
         self.launcherURL = launcherURL
         self.initialArguments = initialArguments
+        self.autoStart = autoStart
         self.baseEnvironment = baseEnvironment
         self.supervisor = supervisor
         self.preferenceStore = preferenceStore
@@ -88,6 +91,8 @@ final class VMApplicationController: NSObject, NSApplicationDelegate {
         startMenu.show()
         if initialResetRequested {
             startMenu.promptForReset()
+        } else if autoStart {
+            startVirtualMachine()
         }
     }
 

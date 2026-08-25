@@ -9,7 +9,7 @@ RELEASE_SIGN_IDENTITY ?= Developer ID Application: Eduardo Martinez (RZC79MPD34)
 RELEASE_NOTARY_PROFILE ?= try-omarchy
 
 .DEFAULT_GOAL := help
-.PHONY: help doctor test guest runtime app build run run-ephemeral reset package release clean clean-guest
+.PHONY: help doctor test guest runtime app build run run-ephemeral workstation reset package release clean clean-guest
 
 help:
 	@printf '%s\n' \
@@ -19,6 +19,7 @@ help:
 	  '  make test           Run native and guest contract tests' \
 	  '  make build          Build guest, runtime, and app' \
 	  '  make run            Build the app from existing artifacts and open it' \
+	  '  make workstation    Launch the VM and configure Marcus’s workstation over SSH' \
 	  '  make package        Create an ad-hoc DMG for local testing' \
 	  '  make release        Create a signed and notarized distribution DMG' \
 	  '' \
@@ -63,6 +64,9 @@ run: app
 
 run-ephemeral: app
 	@$(ROOT)/macos/open-qemu-gpu.sh --ephemeral
+
+workstation: app
+	@$(ROOT)/macos/setup-workstation.sh
 
 reset: app
 	@$(ROOT)/macos/open-qemu-gpu.sh --reset-storage

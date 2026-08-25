@@ -1,0 +1,27 @@
+#!/bin/bash
+
+set -euo pipefail
+
+repository=${TRY_OMARCHY_WORKSTATION_REPO:-marcusbuffett/workstation}
+checkout=${TRY_OMARCHY_WORKSTATION_DIR:-$HOME/workstation}
+
+if ! gh auth status --hostname github.com >/dev/null 2>&1; then
+  echo "Authenticate this VM with GitHub to clone the private workstation repository."
+  gh auth login --hostname github.com --git-protocol https --web
+fi
+
+if [[ ! -d $checkout/.git ]]; then
+  if [[ -e $checkout ]]; then
+    echo "try-omarchy-workstation: $checkout exists but is not a Git checkout" >&2
+    exit 1
+  fi
+  gh repo clone "$repository" "$checkout"
+fi
+
+entrypoint="$checkout/bin/workstation"
+[[ -x $entrypoint ]] || {
+  echo "try-omarchy-workstation: missing executable $entrypoint" >&2
+  exit 1
+}
+
+exec "$entrypoint" "$@"

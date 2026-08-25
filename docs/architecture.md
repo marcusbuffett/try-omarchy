@@ -33,6 +33,12 @@ inside Linux. Graphics travel from Linux through virtio-gpu and VirGL to the
 native Cocoa window. Storage, networking, audio, and input use their matching
 QEMU virtual devices and host backends.
 
+This fork also forwards one configurable TCP port from localhost to guest SSH.
+The launcher creates a dedicated Ed25519 key in private app support, exposes
+only the public key through QEMU firmware configuration, and the factory guest
+hands it to Omarchy's existing owner-provisioning authorized-key hook. No host
+credential or listener is exposed beyond the local machine.
+
 ## The ARM64 image
 
 The guest image is built by this project; it is not an official prebuilt image

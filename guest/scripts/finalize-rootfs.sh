@@ -23,6 +23,8 @@ locale-gen
 passwd --lock root >/dev/null
 systemctl enable NetworkManager.service
 systemctl enable systemd-resolved.service
+systemctl enable sshd.service
+systemctl enable try-omarchy-host-key.service
 
 # Avoid a systemctl introspection path that crashes under some ARM container
 # runtimes after it has already written the link.

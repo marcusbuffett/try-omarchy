@@ -95,8 +95,9 @@ epoxy_archive_name=libepoxy-1.0.4.arm64_sequoia.bottle.tar.gz
 epoxy_url="https://github.com/startergo/homebrew-libepoxy/releases/download/v1.0.4/$epoxy_archive_name"
 epoxy_sha256=8787cc8c34921834665262dff4941216dd6717edddf2c6d5cdfe04f03b24c517
 
-slirp_version=4.9.2
-sdl_version=2.32.10
+slirp_version=4.9.3
+sdl_version=2.32.70
+sdl3_version=3.4.14
 
 die() {
   echo "qemu-source-build: $*" >&2
@@ -148,6 +149,7 @@ require_pkg_version() {
 
 require_pkg_version slirp "$slirp_version"
 require_pkg_version sdl2 "$sdl_version"
+require_pkg_version sdl3 "$sdl3_version"
 pkg-config --exists glib-2.0 pixman-1 || \
   die "Homebrew glib and pixman development files are required"
 

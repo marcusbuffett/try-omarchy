@@ -60,6 +60,7 @@ def main() -> None:
     )
     packages = package_lock.get("packages")
     check(isinstance(packages, dict) and len(packages) > 100, "package transaction is fully locked")
+    check("github-cli" in packages and "openssh" in packages, "guest includes GitHub CLI and SSH")
 
     container = read(GUEST / "build-container.sh")
     check("linux/arm64" in container and '"$guest_dir/Containerfile"' in container, "container builder targets ARM64")
@@ -87,9 +88,32 @@ def main() -> None:
     )
     check("cmp -s" not in configure, "rootfs configuration uses only declared build tools")
 
+    host_key_importer = GUEST / "factory-overlay/usr/local/bin/try-omarchy-import-host-key"
+    check(host_key_importer.stat().st_mode & stat.S_IXUSR != 0, "host SSH key importer is executable")
+    importer_text = read(host_key_importer)
+    check(
+        "opt/try-omarchy/authorized_key/raw" in importer_text
+        and 'authorized_keys="$provisioning_dir/authorized_keys"' in importer_text,
+        "host key importer feeds upstream owner provisioning",
+    )
+    workstation_bootstrap = GUEST / "factory-overlay/usr/local/bin/try-omarchy-workstation"
+    check(workstation_bootstrap.stat().st_mode & stat.S_IXUSR != 0, "workstation bootstrap is executable")
+    bootstrap_text = read(workstation_bootstrap)
+    check(
+        "gh auth login" in bootstrap_text
+        and "gh repo clone" in bootstrap_text
+        and 'exec "$entrypoint" "$@"' in bootstrap_text,
+        "workstation bootstrap authenticates, clones, and runs the stable entry point",
+    )
+
     finalizer = read(GUEST / "scripts/finalize-rootfs.sh")
     check("factory" in finalizer and "aarch64" in finalizer, "finalizer enforces the native factory contract")
     check("systemd-growfs-root.service" in finalizer, "factory disk grows on first boot")
+    check(
+        "systemctl enable sshd.service" in finalizer
+        and "systemctl enable try-omarchy-host-key.service" in finalizer,
+        "factory guest enables localhost SSH provisioning",
+    )
 
     manifest_writer = read(GUEST / "scripts/write-guest-manifest.py")
     check('"kind": "try-omarchy-guest-artifacts"' in manifest_writer, "new artifacts use the native manifest identity")

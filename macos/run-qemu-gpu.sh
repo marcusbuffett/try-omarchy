@@ -582,6 +582,49 @@ case ${OMARCHY_QEMU_GPU_INSPECT_ONLY:-0} in
   *) fail "OMARCHY_QEMU_GPU_INSPECT_ONLY must be 0 or 1" ;;
 esac
 
+for command in nc ssh-keygen; do
+  command -v "$command" >/dev/null || fail "$command is required"
+done
+
+ssh_port=${OMARCHY_QEMU_SSH_PORT:-2222}
+[[ $ssh_port =~ ^[0-9]+$ ]] && (( ssh_port >= 1024 && ssh_port <= 65535 )) || {
+  fail "OMARCHY_QEMU_SSH_PORT must be between 1024 and 65535"
+}
+if nc -z 127.0.0.1 "$ssh_port" 2>/dev/null; then
+  fail "localhost port $ssh_port is already in use"
+fi
+
+if [[ -n ${OMARCHY_QEMU_GPU_STATE_ROOT:-} ]]; then
+  host_ssh_dir="$OMARCHY_QEMU_GPU_STATE_ROOT/ssh"
+else
+  [[ -n ${HOME:-} ]] || fail "HOME is unavailable; cannot store the host SSH key"
+  host_ssh_dir="$HOME/Library/Application Support/Try Omarchy/SSH"
+fi
+[[ $host_ssh_dir == /* && $host_ssh_dir != *$'\n'* && $host_ssh_dir != *$'\r'* ]] || {
+  fail "host SSH directory must be an absolute single-line path"
+}
+case "$host_ssh_dir" in
+  /|/Users|/private|/private/tmp|/tmp) fail "refusing unsafe host SSH directory: $host_ssh_dir" ;;
+esac
+umask 077
+mkdir -p "$host_ssh_dir"
+[[ -d $host_ssh_dir && ! -L $host_ssh_dir ]] || fail "host SSH directory is unsafe"
+[[ $(stat -f '%u:%Lp' "$host_ssh_dir") == "$(id -u):700" ]] || {
+  fail "host SSH directory must be owned by the current user with mode 0700"
+}
+
+host_ssh_key="$host_ssh_dir/id_ed25519"
+if [[ ! -e $host_ssh_key && ! -L $host_ssh_key ]]; then
+  ssh-keygen -q -t ed25519 -N '' -C try-omarchy-host -f "$host_ssh_key"
+fi
+[[ -f $host_ssh_key && ! -L $host_ssh_key ]] || fail "host SSH private key is unsafe"
+chmod 0600 "$host_ssh_key"
+host_key_output=$(ssh-keygen -y -f "$host_ssh_key") || fail "cannot read host SSH key"
+IFS=' ' read -r host_key_type host_key_blob _ <<<"$host_key_output"
+[[ $host_key_type == ssh-ed25519 && $host_key_blob =~ ^[A-Za-z0-9+/=]+$ ]] || \
+  fail "host SSH key is not Ed25519"
+host_public_key="$host_key_type $host_key_blob try-omarchy-host"
+
 host_cpu_count=$(
   sysctl -n hw.logicalcpu 2>/dev/null ||
     sysctl -n hw.ncpu 2>/dev/null ||
@@ -771,7 +814,7 @@ qemu_args=(
   -m 4G
   -nodefaults
   -no-reboot
-  -netdev 'user,id=omarchy-net'
+  -netdev "user,id=omarchy-net,hostfwd=tcp:127.0.0.1:$ssh_port-:22"
   -device 'virtio-net-pci,netdev=omarchy-net,mac=52:54:00:12:34:56,romfile='
   -audiodev 'sdl,id=omarchy-audio'
   -device 'intel-hda,id=omarchy-hda,romfile='
@@ -782,6 +825,7 @@ qemu_args=(
   -kernel "$guest_dir/vmlinuz-linux"
   -initrd "$guest_dir/initramfs-linux.img"
   -append "$kernel_command_line omarchy.qemu_virgl=1"
+  -fw_cfg "name=opt/try-omarchy/authorized_key,string=$host_public_key"
   -drive "if=none,id=omarchy-root,file=$working_disk,format=raw,media=disk,cache=writeback"
   -device 'virtio-blk-pci,drive=omarchy-root,serial=omarchy-root'
   -device "$gpu_device"

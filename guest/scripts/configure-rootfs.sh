@@ -58,6 +58,9 @@ profile=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["guest
 
 mkdir -p "$root/etc" "$root/etc/skel" "$root/usr/share/try-omarchy"
 cp -a "$guest_dir/factory-overlay/." "$root/"
+chmod 0755 \
+  "$root/usr/local/bin/try-omarchy-import-host-key" \
+  "$root/usr/local/bin/try-omarchy-workstation"
 mkdir -p "$root/usr/local/bin"
 install -m 0755 "$guest_dir/compat/ttfx-arm64" "$root/usr/local/bin/ttfx"
 

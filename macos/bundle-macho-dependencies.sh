@@ -21,7 +21,7 @@ lib_dir="$runtime_dir/lib"
 [[ -d $bin_dir && ! -L $bin_dir ]] || fail "runtime bin directory is missing or unsafe"
 [[ -d $lib_dir && ! -L $lib_dir ]] || fail "runtime lib directory is missing or unsafe"
 
-for tool in brew cmp file find install install_name_tool otool; do
+for tool in brew cmp file find grep install install_name_tool otool; do
   command -v "$tool" >/dev/null 2>&1 || fail "required tool is unavailable: $tool"
 done
 brew_prefix=$(brew --prefix)
@@ -107,6 +107,19 @@ while ((index < ${#queue[@]})); do
     [[ $dependency == "$replacement" ]] || \
       install_name_tool -change "$dependency" "$replacement" "$image"
     queue+=("$local_path")
+
+    # Homebrew's SDL2 formula is now sdl2-compat. It loads SDL3 with dlopen
+    # rather than recording it as a Mach-O dependency, so add that library at
+    # the point where the recursive traversal discovers the shim.
+    if [[ $dependency_name == libSDL2-2.0.0.dylib ]] && \
+      LC_ALL=C grep -aFq '@loader_path/libSDL3.dylib' "$local_path"; then
+      sdl3_library="$lib_dir/libSDL3.dylib"
+      if [[ ! -e $sdl3_library && ! -L $sdl3_library ]]; then
+        install -m 0755 "$(find_brew_library libSDL3.dylib)" "$sdl3_library"
+        install_name_tool -id '@rpath/libSDL3.dylib' "$sdl3_library"
+      fi
+      queue+=("$sdl3_library")
+    fi
   done < <(macho_dependencies "$image")
 done
 

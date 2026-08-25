@@ -17,6 +17,7 @@ fontconfig
 foot
 fzf
 git
+github-cli
 gnome-keyring
 grim
 gum
@@ -41,6 +42,7 @@ networkmanager
 noto-fonts
 noto-fonts-emoji
 omarchy-keyring
+openssh
 pacman-contrib
 pipewire
 pipewire-alsa

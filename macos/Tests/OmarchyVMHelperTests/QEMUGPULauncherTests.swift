@@ -9,6 +9,12 @@ struct QEMUGPULaunchRequestTests {
     func parsesAllowedArguments() {
         let guest = "/private/tmp/omarchy guest"
         #expect(QEMUGPULaunchRequest(arguments: []) == QEMUGPULaunchRequest(
+            autoStart: false,
+            storageOption: nil,
+            guestDirectoryPath: nil
+        ))
+        #expect(QEMUGPULaunchRequest(arguments: ["--auto-start"]) == QEMUGPULaunchRequest(
+            autoStart: true,
             storageOption: nil,
             guestDirectoryPath: nil
         ))
@@ -34,6 +40,8 @@ struct QEMUGPULaunchRequestTests {
     func rejectsUnsafeArguments() {
         for arguments in [
             ["--unknown"],
+            ["--auto-start", "--reset-storage"],
+            ["--auto-start", "--reset-storage-only"],
             ["relative/guest"],
             ["/guest", "--ephemeral"],
             ["--ephemeral", "--reset-storage"],

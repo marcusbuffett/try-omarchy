@@ -1,0 +1,12 @@
+[Unit]
+Description=Import the private host's SSH key for owner provisioning
+After=local-fs.target
+Before=omarchy-provision-owner.service
+ConditionPathExists=/var/lib/omarchy/provisioning/pending
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/try-omarchy-import-host-key
+
+[Install]
+WantedBy=multi-user.target
